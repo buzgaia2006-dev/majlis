@@ -60,6 +60,8 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .ltr{direction:ltr;text-align:left}
 details{margin-top:10px}
 summary{cursor:pointer;font-weight:600}
+.attach{display:flex;align-items:center;justify-content:center;min-height:52px;margin:0;border:2px dashed var(--band);border-radius:10px;background:var(--bg);color:var(--ink);font-weight:700;cursor:pointer}
+:root .attach:hover{border-color:var(--acc)}
 </style>
 </head>
 <body>
@@ -77,8 +79,9 @@ summary{cursor:pointer;font-weight:600}
         <select id="mode"></select>
       </div>
       <div>
-        <label for="file">إرفاق ملف (PDF أو Word أو نص)</label>
-        <input type="file" id="file" accept=".pdf,.docx,.txt,.md,.csv">
+        <label>المستند المرفق</label>
+        <label for="file" class="attach">إرفاق مستند (PDF أو Word أو نص)</label>
+        <input type="file" id="file" accept=".pdf,.docx,.txt,.md,.csv" style="position:absolute;width:1px;height:1px;opacity:0">
         <p class="hint" id="fileInfo">لم يُرفق ملف.</p>
       </div>
     </div>
