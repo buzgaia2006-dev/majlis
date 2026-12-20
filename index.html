@@ -105,6 +105,11 @@ summary{cursor:pointer;font-weight:600}
         </select>
       </div>
     </div>
+    <label>خيارات إضافية (تزيد التكلفة والوقت)</label>
+    <div class="models">
+      <label class="chip"><input type="checkbox" id="deep"> تفكير عميق — أدق في الأرقام والمنطق، ونحو ضعف التكلفة</label>
+      <label class="chip"><input type="checkbox" id="research"> بحث بالمصادر — بربلكسيتي يبحث بعمق في الإنترنت</label>
+    </div>
     <div class="actions">
       <button class="main" id="run">ابدأ المراجعة</button>
       <span id="status"></span>
@@ -201,6 +206,10 @@ $('mode').value = store.get('mode','review');
 $('editor').innerHTML = Object.entries(MODELS).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('');
 $('editor').value = store.get('editor','claude');
 $('cross').value = store.get('cross','1');
+$('deep').checked = store.get('deep',false);
+$('research').checked = store.get('research',false);
+$('deep').onchange=()=>store.set('deep',$('deep').checked);
+$('research').onchange=()=>store.set('research',$('research').checked);
 
 function drawPick(){
   $('pick').innerHTML = Object.entries(MODELS).map(([k,v])=>`<label class="chip"><input type="checkbox" data-k="${k}" ${cfg[k].on?'checked':''}> ${v.name}${usable(k)?'':' <span class="hint">(بلا مفتاح)</span>'}</label>`).join('');
@@ -273,34 +282,36 @@ $('file').onchange = async e=>{
 // ---------- API calls ----------
 async function call(k, system, user){
   const c = cfg[k];
+  const deep = $('deep').checked, rs = $('research').checked && k==='perplexity';
+  const mdl = rs ? 'sonar-deep-research' : c.model, orMdl = rs ? 'perplexity/sonar-deep-research' : c.orModel;
   let r, j;
   if (orc.on){
     if(!orc.key) throw new Error('لا يوجد مفتاح OpenRouter');
     r = await fetch('https://openrouter.ai/api/v1/chat/completions',{method:'POST',headers:{'content-type':'application/json','authorization':'Bearer '+orc.key,'X-Title':'Majlis'},
-      body:JSON.stringify({model:c.orModel,messages:[{role:'system',content:system},{role:'user',content:user}]})});
+      body:JSON.stringify(Object.assign({model:orMdl,messages:[{role:'system',content:system},{role:'user',content:user}]}, deep&&!rs?{reasoning:{effort:'high'}}:{}))});
     j = await r.json(); if(!r.ok || j.error) throw new Error(j.error?.message||r.status);
-    let t = j.choices[0].message.content || '';
+    let t = (j.choices[0].message.content || '').replace(/<think>[\s\S]*?<\/think>/g,'').trim();
     if (j.citations && j.citations.length) t += '\n\n**المصادر:**\n' + j.citations.map((u,i)=>`${i+1}. ${u}`).join('\n');
     return t;
   }
   if(!c.key) throw new Error('لا يوجد مفتاح');
   if (k==='claude'){
     r = await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':c.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
-      body:JSON.stringify({model:c.model,max_tokens:16000,system,messages:[{role:'user',content:user}]})});
+      body:JSON.stringify(Object.assign({model:c.model,max_tokens:deep?32000:16000,system,messages:[{role:'user',content:user}]}, deep?{thinking:{type:'enabled',budget_tokens:12000}}:{}))});
     j = await r.json(); if(!r.ok) throw new Error(j.error?.message||r.status);
     return j.content.filter(b=>b.type==='text').map(b=>b.text).join('\n');
   }
   if (MODELS[k].url){
     r = await fetch(MODELS[k].url,{method:'POST',headers:{'content-type':'application/json','authorization':'Bearer '+c.key},
-      body:JSON.stringify({model:c.model,messages:[{role:'system',content:system},{role:'user',content:user}]})});
+      body:JSON.stringify(Object.assign({model:mdl,messages:[{role:'system',content:system},{role:'user',content:user}]}, deep&&k==='gpt'?{reasoning_effort:'high'}:{}))});
     j = await r.json(); if(!r.ok) throw new Error(j.error?.message||r.status);
-    let t = j.choices[0].message.content;
+    let t = (j.choices[0].message.content||'').replace(/<think>[\s\S]*?<\/think>/g,'').trim();
     if (j.citations && j.citations.length) t += '\n\n**المصادر:**\n' + j.citations.map((u,i)=>`${i+1}. ${u}`).join('\n');
     return t;
   }
   if (k==='gemini'){
     r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(c.model)}:generateContent?key=${encodeURIComponent(c.key)}`,{method:'POST',headers:{'content-type':'application/json'},
-      body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:[{role:'user',parts:[{text:user}]}]})});
+      body:JSON.stringify(Object.assign({systemInstruction:{parts:[{text:system}]},contents:[{role:'user',parts:[{text:user}]}]}, deep?{generationConfig:{thinkingConfig:{thinkingBudget:24576}}}:{}))});
     j = await r.json(); if(!r.ok) throw new Error(j.error?.message||r.status);
     return (j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('\n') || 'لم يرجع النموذج نصًا.';
   }
@@ -318,7 +329,7 @@ let lastFinal = '';
 $('run').onclick = async ()=>{
   const task = $('task').value.trim(), doc = $('doc').value.trim();
   if(!task && !doc){ $('status').innerHTML='<span class="err">اكتب السؤال أو أرفق وثيقة أولًا.</span>'; return; }
-  const chosen = Object.keys(MODELS).filter(k=>cfg[k].on && usable(k));
+  const chosen = Object.keys(MODELS).filter(k=>(cfg[k].on || (k==='perplexity' && $('research').checked)) && usable(k));
   if(!chosen.length){ $('status').innerHTML='<span class="err">اختر نموذجًا واحدًا على الأقل له مفتاح، من الإعدادات.</span>'; return; }
   const ed = $('editor').value;
   if(!usable(ed)){ $('status').innerHTML='<span class="err">المحرر الرئيس بلا مفتاح.</span>'; return; }
