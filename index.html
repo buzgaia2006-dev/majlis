@@ -98,10 +98,10 @@ summary{cursor:pointer;font-weight:600}
         <select id="editor"></select>
       </div>
       <div>
-        <label for="cross">المراجعة المتبادلة</label>
+        <label for="cross">طريقة العمل</label>
         <select id="cross">
-          <option value="0">لا — مراجعة مستقلة ثم الدمج مباشرة</option>
-          <option value="1">نعم — كل نموذج ينقد مراجعات الآخرين قبل الدمج</option>
+          <option value="1">جولتان: كل نموذج يعمل وحده، ثم يطّلع على عمل الآخرين ويحسّن عمله، ثم يدمج المحرر</option>
+          <option value="0">جولة واحدة: كل نموذج يعمل وحده، ثم يدمج المحرر مباشرة (أسرع وأرخص)</option>
         </select>
       </div>
     </div>
@@ -124,7 +124,7 @@ summary{cursor:pointer;font-weight:600}
     <h2 style="font-size:20px">المراجعات المستقلة</h2>
     <div class="grid" id="revs"></div>
     <div id="crossWrap" hidden>
-      <h2 style="font-size:20px;margin-top:22px">المراجعات المتبادلة</h2>
+      <h2 style="font-size:20px;margin-top:22px">الجولة الثانية: النسخ المحسّنة بعد الاطلاع على عمل الآخرين</h2>
       <div class="grid" id="crossRevs"></div>
     </div>
   </section>
@@ -200,7 +200,7 @@ $('mode').innerHTML = Object.entries(MODES).map(([k,v])=>`<option value="${k}">$
 $('mode').value = store.get('mode','review');
 $('editor').innerHTML = Object.entries(MODELS).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('');
 $('editor').value = store.get('editor','claude');
-$('cross').value = store.get('cross','0');
+$('cross').value = store.get('cross','1');
 
 function drawPick(){
   $('pick').innerHTML = Object.entries(MODELS).map(([k,v])=>`<label class="chip"><input type="checkbox" data-k="${k}" ${cfg[k].on?'checked':''}> ${v.name}${usable(k)?'':' <span class="hint">(بلا مفتاح)</span>'}</label>`).join('');
@@ -345,22 +345,22 @@ $('run').onclick = async ()=>{
   let crossTxt = '';
   if ($('cross').value==='1' && okK.length>1){
     $('crossWrap').hidden = false;
-    $('status').textContent = 'المرحلة ٢: المراجعة المتبادلة...';
+    $('status').textContent = 'الجولة الثانية: كل نموذج يطّلع على عمل الآخرين ويحسّن عمله...';
     const crosses = {};
-    okK.forEach(k=>box($('crossRevs'),'x_'+k, MODELS[k].name + ' ينقد الآخرين'));
+    okK.forEach(k=>box($('crossRevs'),'x_'+k, MODELS[k].name + ' — النسخة المحسّنة'));
     await Promise.all(okK.map(async k=>{
       const others = okK.filter(o=>o!==k).map(o=>`### مراجعة ${MODELS[o].name}\n${reviews[o]}`).join('\n\n');
-      const u = `${user}\n\nمراجعتك السابقة:\n${reviews[k]}\n\nمراجعات زملائك:\n${others}\n\nالمطلوب: بيّن ما أصابوا فيه وفاتك، وما أخطؤوا فيه أو بالغوا، وما زلت تتمسك به ولماذا. باختصار وتركيز.`;
+      const u = `${user}\n\n---\nعملك في الجولة الأولى:\n${reviews[k]}\n\n---\nعمل زملائك المستقلين على المهمة نفسها:\n${others}\n\n---\nالمطلوب في هذه الجولة:\n1. اقرأ عمل زملائك بعين ناقدة، واذكر في فقرة قصيرة أولًا: ما أصابوا فيه وفاتك، وما أخطؤوا فيه، وما تتمسك به من عملك ولماذا.\n2. ثم اكتب نسختك المحسّنة الكاملة من العمل نفسه، بعد أن تضيف ما فاتك وتصحح أخطاءك. لا تتبنَّ رأيًا لمجرد أن غيرك قاله، ولا تتخلَّ عن رأيك إلا بحجة.`;
       try{ crosses[k] = await call(k, sys, u); fill('x_'+k, crosses[k], true); }
       catch(e){ fill('x_'+k, e.message, false); }
     }));
-    crossTxt = Object.entries(crosses).map(([k,t])=>`### نقد ${MODELS[k].name} لزملائه\n${t}`).join('\n\n');
+    crossTxt = Object.entries(crosses).map(([k,t])=>`### النسخة المحسّنة من ${MODELS[k].name}\n${t}`).join('\n\n');
   }
 
   $('status').textContent = `المرحلة الأخيرة: ${MODELS[ed].name} يحرر التقرير الموحّد...`;
   const all = okK.map(k=>`### مراجعة ${MODELS[k].name}\n${reviews[k]}`).join('\n\n');
   const edSys = `أنت المحرر الرئيس لمجلس مراجعة يضم عدة خبراء مستقلين. مهمتك دمج مراجعاتهم في تقرير واحد نهائي محكم، لا تلخيص كل مراجعة على حدة. احكم بنفسك على صحة كل ملاحظة، ولا تعتمد ملاحظة لمجرد تكرارها.` + SUFFIX;
-  const edUser = `${user}\n\n---\nالمراجعات المستقلة:\n${all}` + (crossTxt?`\n\n---\nالمراجعات المتبادلة:\n${crossTxt}`:'') + `
+  const edUser = `${user}\n\n---\nالمراجعات المستقلة:\n${all}` + (crossTxt?`\n\n---\nالجولة الثانية (النسخ المحسّنة بعد اطلاع كل خبير على عمل الآخرين — اعتمد عليها أساسًا):\n${crossTxt}`:'') + `
 
 ---
 اكتب التقرير الموحّد بهذا الترتيب:
