@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مجلس النماذج</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f9,#0d1117);--panel:light-dark(#ffffff,#161b22);--ink:light-dark(#111827,#e6edf3);--mute:light-dark(#5b6472,#9aa4b2);--line:light-dark(#dde1e7,#2b323c);--band:#0b1f4b;--acc:#e0115f;--ok:#0a7d4f;--bad:#c62828}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.7 "IBM Plex Sans Arabic",Tahoma,Arial,sans-serif;overflow-x:clip}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,16px)}
+header{background:var(--band);color:#fff;padding:22px 0}
+header .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{margin:0;font-size:30px;line-height:1.1}
+header p{margin:4px 0 0;color:#c7d2fe;font-size:14px}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:10px 16px;min-height:44px}
+button.main{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700;font-size:17px;padding:12px 28px}
+button.ghost{background:transparent;color:#fff;border-color:#4c5f8f}
+button:disabled{opacity:.5;cursor:wait}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+main{padding:24px 0 60px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:18px}
+.card h2{margin:0 0 12px;font-size:20px}
+label{display:block;font-weight:600;margin:12px 0 6px}
+textarea,input,select{width:100%;font:inherit;font-size:16px;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+textarea{min-height:120px;resize:vertical}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}
+.models{display:flex;flex-wrap:wrap;gap:10px}
+.chip{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:8px 14px;background:var(--bg)}
+.chip input{width:auto}
+.hint{color:var(--mute);font-size:14px;margin:6px 0 0}
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
+#status{color:var(--mute);font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px}
+.rev{background:var(--panel);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column}
+.rev h3{margin:0;padding:12px 16px;border-bottom:1px solid var(--line);font-size:17px;display:flex;justify-content:space-between;gap:8px}
+.rev .st{font-size:13px;color:var(--mute);font-weight:400}
+.rev .body{padding:12px 16px;max-height:460px;overflow:auto}
+.final{border:2px solid var(--band)}
+:root[data-dark] .final{border-color:#8fa8ff}
+.md{overflow-wrap:anywhere}
+.md table{border-collapse:collapse;width:100%;display:block;overflow-x:auto}
+.md th,.md td{border:1px solid var(--line);padding:6px 8px}
+.md h1,.md h2,.md h3{line-height:1.3}
+.err{color:var(--bad)}
+.okc{color:var(--ok)}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);width:min(720px,94vw);padding:0}
+dialog .in{padding:20px;max-height:85vh;overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+.ltr{direction:ltr;text-align:left}
+details{margin-top:10px}
+summary{cursor:pointer;font-weight:600}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div><h1>مجلس النماذج</h1><p>مراجعة مستقلة من عدة نماذج ذكاء اصطناعي، ثم تقرير موحّد يحرره نموذج رئيس</p></div>
+  <button class="ghost" id="openSet">الإعدادات والمفاتيح</button>
+</div></header>
+
+<main class="wrap">
+  <section class="card">
+    <h2>١. المهمة</h2>
+    <div class="row">
+      <div>
+        <label for="mode">نوع العمل</label>
+        <select id="mode"></select>
+      </div>
+      <div>
+        <label for="file">إرفاق ملف (PDF أو Word أو نص)</label>
+        <input type="file" id="file" accept=".pdf,.docx,.txt,.md,.csv">
+        <p class="hint" id="fileInfo">لم يُرفق ملف.</p>
+      </div>
+    </div>
+    <label for="task">السؤال أو التعليمات</label>
+    <textarea id="task" placeholder="مثال: راجع دراسة الجدوى المرفقة، وحدد الثغرات في الافتراضات المالية، وقيّم مخاطر التمويل."></textarea>
+    <label for="doc">نص الوثيقة (يُملأ تلقائيًا عند إرفاق ملف، ويمكن اللصق مباشرة)</label>
+    <textarea id="doc" placeholder="الصق هنا نص الوثيقة أو التقرير إن لم ترفق ملفًا."></textarea>
+
+    <label>النماذج المراجِعة</label>
+    <div class="models" id="pick"></div>
+    <div class="row">
+      <div>
+        <label for="editor">المحرر الرئيس (يدمج المراجعات)</label>
+        <select id="editor"></select>
+      </div>
+      <div>
+        <label for="cross">المراجعة المتبادلة</label>
+        <select id="cross">
+          <option value="0">لا — مراجعة مستقلة ثم الدمج مباشرة</option>
+          <option value="1">نعم — كل نموذج ينقد مراجعات الآخرين قبل الدمج</option>
+        </select>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="main" id="run">ابدأ المراجعة</button>
+      <span id="status"></span>
+    </div>
+  </section>
+
+  <section id="out" hidden>
+    <section class="card final">
+      <h2>التقرير الموحّد</h2>
+      <div class="actions" style="margin-top:0;margin-bottom:10px">
+        <button id="cpy">نسخ</button>
+        <button id="dlw">تنزيل Word</button>
+        <button id="dlm">تنزيل Markdown</button>
+      </div>
+      <div class="md" id="finalBody"><p class="hint">بانتظار اكتمال المراجعات...</p></div>
+    </section>
+    <h2 style="font-size:20px">المراجعات المستقلة</h2>
+    <div class="grid" id="revs"></div>
+    <div id="crossWrap" hidden>
+      <h2 style="font-size:20px;margin-top:22px">المراجعات المتبادلة</h2>
+      <div class="grid" id="crossRevs"></div>
+    </div>
+  </section>
+</main>
+
+<dialog id="set"><div class="in">
+  <h2 style="margin-top:0">الإعدادات والمفاتيح</h2>
+  <p class="hint">المفاتيح تُحفظ على هذا الجهاز وحده، في متصفحك، ولا تُرسل إلا إلى شركة النموذج نفسها.</p>
+  <div id="keys"></div>
+  <details>
+    <summary>من أين أحصل على المفاتيح؟</summary>
+    <ul>
+      <li>OpenAI (شات جي بي تي): <span class="ltr">platform.openai.com/api-keys</span></li>
+      <li>Google (جيميناي): <span class="ltr">aistudio.google.com/apikey</span></li>
+      <li>Anthropic (كلود): <span class="ltr">console.anthropic.com</span> ثم API Keys</li>
+      <li>Perplexity (البحث بالمصادر): <span class="ltr">perplexity.ai/settings/api</span></li>
+      <li>xAI (غروك): <span class="ltr">console.x.ai</span></li>
+      <li>DeepSeek (ديب سيك): <span class="ltr">platform.deepseek.com/api_keys</span></li>
+      <li>Mistral (ميسترال): <span class="ltr">console.mistral.ai/api-keys</span></li>
+      <li><strong>OpenRouter (مفتاح واحد للجميع):</strong> <span class="ltr">openrouter.ai/keys</span></li>
+    </ul>
+    <p class="hint">كل مفتاح يحتاج شحن رصيد صغير في حساب المطورين، وهو منفصل عن الاشتراك الشهري في التطبيق.</p>
+  </details>
+  <div class="actions">
+    <button class="main" id="saveSet">حفظ</button>
+    <button id="testSet">اختبار الاتصال</button>
+    <button id="closeSet">إغلاق</button>
+  </div>
+  <div id="testOut" class="hint"></div>
+</div></dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const md = s => { try { return marked.parse(esc(s).replace(/&gt;/g,'>')); } catch(e){ return '<pre>'+esc(s)+'</pre>'; } };
+
+const MODELS = {
+  claude:     {name:'كلود',        prov:'Anthropic',  model:'claude-opus-5-5',      or:'anthropic/claude-opus-4.5'},
+  gpt:        {name:'شات جي بي تي', prov:'OpenAI',     model:'gpt-5',               or:'openai/gpt-5'},
+  gemini:     {name:'جيميناي',     prov:'Google',     model:'gemini-2.5-pro',      or:'google/gemini-2.5-pro'},
+  grok:       {name:'غروك',        prov:'xAI',        model:'grok-4',              or:'x-ai/grok-4', url:'https://api.x.ai/v1/chat/completions'},
+  deepseek:   {name:'ديب سيك',     prov:'DeepSeek',   model:'deepseek-chat',       or:'deepseek/deepseek-chat', url:'https://api.deepseek.com/chat/completions'},
+  mistral:    {name:'ميسترال',     prov:'Mistral',    model:'mistral-large-latest',or:'mistralai/mistral-large', url:'https://api.mistral.ai/v1/chat/completions'},
+  perplexity: {name:'بربلكسيتي',   prov:'Perplexity', model:'sonar-pro',           or:'perplexity/sonar-pro', url:'https://api.perplexity.ai/chat/completions'}
+};
+MODELS.gpt.url = 'https://api.openai.com/v1/chat/completions';
+
+const MODES = {
+  review:  {t:'مراجعة وثيقة أو تقرير', p:'أنت مراجع خبير مستقل. راجع الوثيقة بدقة وحياد. حدد: الأخطاء الجوهرية، الثغرات، الافتراضات غير المدعومة، التناقضات الداخلية، المخاطر، وما ينقص. قدّم ملاحظاتك مرتبة حسب الأهمية، واذكر لكل ملاحظة موضعها ومقترح التصحيح.'},
+  feas:    {t:'دراسة جدوى', p:'أنت خبير في دراسات الجدوى الاقتصادية والتمويل البنكي. قيّم الدراسة: افتراضات السوق والطلب، التكاليف الاستثمارية والتشغيلية، التدفقات النقدية، صافي القيمة الحالية ومعدل العائد الداخلي وفترة الاسترداد، تحليل الحساسية، هيكل التمويل وقدرة خدمة الدين، والمخاطر. أشر إلى أي رقم غير منطقي أو غير مسند، وإلى ما يعيق قبولها لدى بنك أو مستثمر.'},
+  legal:   {t:'تشريع أو عقد أو مذكرة تفاهم', p:'أنت مستشار قانوني خبير في العقود والتشريعات الاقتصادية والاستثمار الدولي. راجع النص: الصياغة والدقة، الالتزامات والحقوق، التوازن بين الأطراف، الثغرات، البنود الناقصة أو الغامضة، تسوية النزاعات، والمخاطر القانونية. قارن بأفضل الممارسات الدولية، واقترح صياغة بديلة للبنود الضعيفة.'},
+  invest:  {t:'فرصة استثمارية أو عرض شراكة', p:'أنت مستشار استثمار مستقل. قيّم العرض: جدية الطرف وملاءته، الهيكل المالي، العائد مقابل المخاطر، الضمانات، العلامات التحذيرية، والأسئلة التي يجب طرحها قبل أي التزام. كن صريحًا في التحذير.'},
+  research:{t:'بحث أو سؤال عام', p:'أنت باحث خبير. أجب عن السؤال إجابة دقيقة ومنظمة ومدعومة. افصل بين المؤكد والمرجّح والتخمين، واذكر مصادرك متى أمكن.'}
+};
+
+const SUFFIX = '\n\nاكتب بالعربية الفصحى، بأسلوب مهني مباشر، دون مقدمات أو مجاملات. صنّف ثقتك في الادعاءات الرئيسية: [مؤكد] أو [مرجّح] أو [تخمين].';
+
+const store = {
+  get(k,d){ try{ const v = localStorage.getItem('majlis_'+k); return v===null? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k,v){ try{ localStorage.setItem('majlis_'+k, JSON.stringify(v)); }catch(e){} }
+};
+let cfg = store.get('cfg', {});
+for (const k in MODELS){ cfg[k] = Object.assign({key:'', model:MODELS[k].model, orModel:MODELS[k].or, on: ['claude','gpt','gemini','perplexity'].includes(k)}, cfg[k]||{}); }
+let orc = store.get('or', {on:false, key:''});
+const usable = k => orc.on ? !!orc.key : !!cfg[k].key;
+
+// ---------- UI build ----------
+$('mode').innerHTML = Object.entries(MODES).map(([k,v])=>`<option value="${k}">${v.t}</option>`).join('');
+$('mode').value = store.get('mode','review');
+$('editor').innerHTML = Object.entries(MODELS).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('');
+$('editor').value = store.get('editor','claude');
+$('cross').value = store.get('cross','0');
+
+function drawPick(){
+  $('pick').innerHTML = Object.entries(MODELS).map(([k,v])=>`<label class="chip"><input type="checkbox" data-k="${k}" ${cfg[k].on?'checked':''}> ${v.name}${usable(k)?'':' <span class="hint">(بلا مفتاح)</span>'}</label>`).join('');
+  $('pick').querySelectorAll('input').forEach(i=>i.onchange=()=>{cfg[i.dataset.k].on=i.checked; store.set('cfg',cfg);});
+}
+function drawKeys(){
+  $('keys').innerHTML = `
+    <div class="card" style="padding:14px;margin-bottom:14px;border:2px solid var(--acc)">
+      <strong>الطريق الأسهل: مفتاح واحد لكل النماذج (OpenRouter)</strong>
+      <p class="hint">مفتاح واحد ورصيد واحد يشغّل النماذج السبعة كلها، دون الحاجة إلى مفاتيح منفصلة.</p>
+      <label class="chip" style="width:fit-content"><input type="checkbox" id="or_on" ${orc.on?'checked':''}> استخدم OpenRouter لكل النماذج</label>
+      <label for="or_key">مفتاح OpenRouter</label><input class="ltr" type="password" id="or_key" value="${esc(orc.key)}" autocomplete="off">
+    </div>
+    <p class="hint">أو مفاتيح منفصلة لكل شركة (تُستخدم إذا لم تفعّل الخيار أعلاه):</p>` +
+  Object.entries(MODELS).map(([k,v])=>`
+    <div class="card" style="padding:14px;margin-bottom:10px">
+      <strong>${v.name}</strong> <span class="hint">(${v.prov})</span>
+      <div class="row">
+        <div><label for="k_${k}">المفتاح</label><input class="ltr" type="password" id="k_${k}" value="${esc(cfg[k].key)}" autocomplete="off"></div>
+        <div><label for="m_${k}">اسم النموذج</label><input class="ltr" id="m_${k}" value="${esc(cfg[k].model)}"></div>
+        <div><label for="o_${k}">اسمه في OpenRouter</label><input class="ltr" id="o_${k}" value="${esc(cfg[k].orModel)}"></div>
+      </div>
+    </div>`).join('');
+}
+drawPick();
+
+$('openSet').onclick = ()=>{ drawKeys(); $('testOut').textContent=''; $('set').showModal(); };
+$('closeSet').onclick = ()=> $('set').close();
+function readKeys(){
+  for(const k in MODELS){ cfg[k].key = $('k_'+k).value.trim(); cfg[k].model = $('m_'+k).value.trim() || MODELS[k].model; cfg[k].orModel = $('o_'+k).value.trim() || MODELS[k].or; }
+  orc = {on: $('or_on').checked, key: $('or_key').value.trim()};
+  store.set('cfg',cfg); store.set('or',orc); drawPick();
+}
+$('saveSet').onclick = ()=>{ readKeys(); $('testOut').innerHTML='<span class="okc">تم الحفظ.</span>'; };
+$('testSet').onclick = async ()=>{
+  readKeys();
+  $('testOut').textContent = 'جارٍ الاختبار...';
+  const res = await Promise.all(Object.keys(MODELS).filter(k=>usable(k) && (!orc.on || cfg[k].on)).map(async k=>{
+    try{ await call(k,'أجب بكلمة واحدة فقط.','قل: جاهز'); return `<div class="okc">${MODELS[k].name}: يعمل</div>`; }
+    catch(e){ return `<div class="err">${MODELS[k].name}: ${esc(e.message)}</div>`; }
+  }));
+  $('testOut').innerHTML = res.join('') || 'لم تُدخل أي مفتاح بعد.';
+};
+
+// ---------- file reading ----------
+$('file').onchange = async e=>{
+  const f = e.target.files[0]; if(!f) return;
+  $('fileInfo').textContent = 'جارٍ قراءة الملف...';
+  try{
+    let text = '';
+    const n = f.name.toLowerCase();
+    if (n.endsWith('.docx')) { const r = await mammoth.extractRawText({arrayBuffer: await f.arrayBuffer()}); text = r.value; }
+    else if (n.endsWith('.pdf')) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      const pdf = await pdfjsLib.getDocument({data: await f.arrayBuffer()}).promise;
+      for (let i=1;i<=pdf.numPages;i++){ const p = await pdf.getPage(i); const c = await p.getTextContent(); text += c.items.map(x=>x.str).join(' ') + '\n\n'; }
+    }
+    else text = await f.text();
+    $('doc').value = text.trim();
+    const words = text.trim().split(/\s+/).length;
+    $('fileInfo').innerHTML = `<span class="okc">تمت القراءة: ${esc(f.name)} — نحو ${words.toLocaleString('ar')} كلمة.</span>` + (text.trim().length<50?' <span class="err">النص قليل جدًا؛ قد يكون الملف ممسوحًا ضوئيًا (صورة).</span>':'');
+  }catch(err){ $('fileInfo').innerHTML = `<span class="err">تعذرت قراءة الملف: ${esc(err.message)}</span>`; }
+};
+
+// ---------- API calls ----------
+async function call(k, system, user){
+  const c = cfg[k];
+  let r, j;
+  if (orc.on){
+    if(!orc.key) throw new Error('لا يوجد مفتاح OpenRouter');
+    r = await fetch('https://openrouter.ai/api/v1/chat/completions',{method:'POST',headers:{'content-type':'application/json','authorization':'Bearer '+orc.key,'X-Title':'Majlis'},
+      body:JSON.stringify({model:c.orModel,messages:[{role:'system',content:system},{role:'user',content:user}]})});
+    j = await r.json(); if(!r.ok || j.error) throw new Error(j.error?.message||r.status);
+    let t = j.choices[0].message.content || '';
+    if (j.citations && j.citations.length) t += '\n\n**المصادر:**\n' + j.citations.map((u,i)=>`${i+1}. ${u}`).join('\n');
+    return t;
+  }
+  if(!c.key) throw new Error('لا يوجد مفتاح');
+  if (k==='claude'){
+    r = await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':c.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:c.model,max_tokens:16000,system,messages:[{role:'user',content:user}]})});
+    j = await r.json(); if(!r.ok) throw new Error(j.error?.message||r.status);
+    return j.content.filter(b=>b.type==='text').map(b=>b.text).join('\n');
+  }
+  if (MODELS[k].url){
+    r = await fetch(MODELS[k].url,{method:'POST',headers:{'content-type':'application/json','authorization':'Bearer '+c.key},
+      body:JSON.stringify({model:c.model,messages:[{role:'system',content:system},{role:'user',content:user}]})});
+    j = await r.json(); if(!r.ok) throw new Error(j.error?.message||r.status);
+    let t = j.choices[0].message.content;
+    if (j.citations && j.citations.length) t += '\n\n**المصادر:**\n' + j.citations.map((u,i)=>`${i+1}. ${u}`).join('\n');
+    return t;
+  }
+  if (k==='gemini'){
+    r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(c.model)}:generateContent?key=${encodeURIComponent(c.key)}`,{method:'POST',headers:{'content-type':'application/json'},
+      body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:[{role:'user',parts:[{text:user}]}]})});
+    j = await r.json(); if(!r.ok) throw new Error(j.error?.message||r.status);
+    return (j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('\n') || 'لم يرجع النموذج نصًا.';
+  }
+}
+
+function box(parent, id, title){
+  parent.insertAdjacentHTML('beforeend', `<article class="rev"><h3>${esc(title)} <span class="st" id="st_${id}">جارٍ العمل...</span></h3><div class="body md" id="b_${id}"></div></article>`);
+}
+function fill(id, text, ok){
+  $('st_'+id).innerHTML = ok ? '<span class="okc">اكتمل</span>' : '<span class="err">تعذّر</span>';
+  $('b_'+id).innerHTML = ok ? md(text) : `<p class="err">${esc(text)}</p>`;
+}
+
+let lastFinal = '';
+$('run').onclick = async ()=>{
+  const task = $('task').value.trim(), doc = $('doc').value.trim();
+  if(!task && !doc){ $('status').innerHTML='<span class="err">اكتب السؤال أو أرفق وثيقة أولًا.</span>'; return; }
+  const chosen = Object.keys(MODELS).filter(k=>cfg[k].on && usable(k));
+  if(!chosen.length){ $('status').innerHTML='<span class="err">اختر نموذجًا واحدًا على الأقل له مفتاح، من الإعدادات.</span>'; return; }
+  const ed = $('editor').value;
+  if(!usable(ed)){ $('status').innerHTML='<span class="err">المحرر الرئيس بلا مفتاح.</span>'; return; }
+  store.set('mode',$('mode').value); store.set('editor',ed); store.set('cross',$('cross').value);
+
+  const mode = MODES[$('mode').value];
+  const sys = mode.p + SUFFIX;
+  const user = (task?`المهمة:\n${task}\n\n`:'') + (doc?`الوثيقة:\n"""\n${doc}\n"""`:'');
+
+  $('run').disabled = true; $('out').hidden = false;
+  $('revs').innerHTML=''; $('crossRevs').innerHTML=''; $('crossWrap').hidden = true;
+  $('finalBody').innerHTML='<p class="hint">بانتظار اكتمال المراجعات...</p>'; lastFinal='';
+  $('status').textContent = `المرحلة ١: ${chosen.length} مراجعات مستقلة تعمل بالتوازي...`;
+
+  chosen.forEach(k=>box($('revs'),'r_'+k, MODELS[k].name));
+  const reviews = {};
+  await Promise.all(chosen.map(async k=>{
+    try{ reviews[k] = await call(k, sys, user); fill('r_'+k, reviews[k], true); }
+    catch(e){ fill('r_'+k, e.message, false); }
+  }));
+  const okK = Object.keys(reviews);
+  if(!okK.length){ $('status').innerHTML='<span class="err">لم تنجح أي مراجعة. راجع المفاتيح.</span>'; $('run').disabled=false; return; }
+
+  let crossTxt = '';
+  if ($('cross').value==='1' && okK.length>1){
+    $('crossWrap').hidden = false;
+    $('status').textContent = 'المرحلة ٢: المراجعة المتبادلة...';
+    const crosses = {};
+    okK.forEach(k=>box($('crossRevs'),'x_'+k, MODELS[k].name + ' ينقد الآخرين'));
+    await Promise.all(okK.map(async k=>{
+      const others = okK.filter(o=>o!==k).map(o=>`### مراجعة ${MODELS[o].name}\n${reviews[o]}`).join('\n\n');
+      const u = `${user}\n\nمراجعتك السابقة:\n${reviews[k]}\n\nمراجعات زملائك:\n${others}\n\nالمطلوب: بيّن ما أصابوا فيه وفاتك، وما أخطؤوا فيه أو بالغوا، وما زلت تتمسك به ولماذا. باختصار وتركيز.`;
+      try{ crosses[k] = await call(k, sys, u); fill('x_'+k, crosses[k], true); }
+      catch(e){ fill('x_'+k, e.message, false); }
+    }));
+    crossTxt = Object.entries(crosses).map(([k,t])=>`### نقد ${MODELS[k].name} لزملائه\n${t}`).join('\n\n');
+  }
+
+  $('status').textContent = `المرحلة الأخيرة: ${MODELS[ed].name} يحرر التقرير الموحّد...`;
+  const all = okK.map(k=>`### مراجعة ${MODELS[k].name}\n${reviews[k]}`).join('\n\n');
+  const edSys = `أنت المحرر الرئيس لمجلس مراجعة يضم عدة خبراء مستقلين. مهمتك دمج مراجعاتهم في تقرير واحد نهائي محكم، لا تلخيص كل مراجعة على حدة. احكم بنفسك على صحة كل ملاحظة، ولا تعتمد ملاحظة لمجرد تكرارها.` + SUFFIX;
+  const edUser = `${user}\n\n---\nالمراجعات المستقلة:\n${all}` + (crossTxt?`\n\n---\nالمراجعات المتبادلة:\n${crossTxt}`:'') + `
+
+---
+اكتب التقرير الموحّد بهذا الترتيب:
+## الخلاصة التنفيذية
+(أهم ثلاث إلى خمس نتائج، والحكم العام)
+## نقاط الاتفاق
+(ما أجمع عليه المراجعون)
+## نقاط الاختلاف وترجيحك
+(كل خلاف: من قال ماذا، ورأيك المرجّح مع السبب)
+## ملاحظات انفرد بها مراجع واحد
+(مع تقييمك: جوهرية أم ثانوية أم غير صحيحة)
+## الثغرات والمخاطر الرئيسية
+(مرتبة حسب الخطورة)
+## التوصيات والتعديلات المطلوبة
+(محددة وقابلة للتنفيذ)`;
+  try{
+    lastFinal = await call(ed, edSys, edUser);
+    $('finalBody').innerHTML = md(lastFinal);
+    $('status').innerHTML = '<span class="okc">اكتمل التقرير.</span>';
+  }catch(e){
+    $('finalBody').innerHTML = `<p class="err">تعذر التحرير: ${esc(e.message)}</p>`;
+    $('status').textContent = '';
+  }
+  $('run').disabled = false;
+};
+
+// ---------- export ----------
+function save(name, blob){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},500); }
+const stamp = ()=>{ const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+$('cpy').onclick = async ()=>{ try{ await navigator.clipboard.writeText(lastFinal); $('status').innerHTML='<span class="okc">تم النسخ.</span>'; }catch(e){ $('status').textContent='تعذر النسخ.'; } };
+$('dlm').onclick = ()=>{ if(lastFinal) save(`تقرير موحد ${stamp()}.md`, new Blob([lastFinal],{type:'text/markdown;charset=utf-8'})); };
+$('dlw').onclick = ()=>{
+  if(!lastFinal) return;
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>@page{margin:1in 1.25in}body{font-family:"Sultan Normal","Traditional Arabic",serif;font-size:14pt;direction:rtl;text-align:justify;color:#000}h1,h2,h3{color:#000;font-size:15pt}table{border-collapse:collapse}td,th{border:1px solid #000;padding:4px}</style></head><body dir="rtl">${md(lastFinal)}</body></html>`;
+  save(`تقرير موحد ${stamp()}.doc`, new Blob(['\ufeff'+html],{type:'application/msword'}));
+};
+}
+</script>
+</body>
+</html>
