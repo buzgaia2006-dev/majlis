@@ -80,8 +80,8 @@ summary{cursor:pointer;font-weight:600}
       </div>
       <div>
         <label>المستند المرفق</label>
-        <label for="file" class="attach">إرفاق مستند (PDF أو Word أو نص)</label>
-        <input type="file" id="file" accept=".pdf,.docx,.txt,.md,.csv" style="position:absolute;width:1px;height:1px;opacity:0">
+        <label for="file" class="attach">إرفاق مستند أو عدة مستندات (PDF أو Word أو نص)</label>
+        <input type="file" id="file" accept=".pdf,.docx,.txt,.md,.csv" multiple style="position:absolute;width:1px;height:1px;opacity:0">
         <p class="hint" id="fileInfo">لم يُرفق ملف.</p>
       </div>
     </div>
@@ -247,22 +247,27 @@ $('testSet').onclick = async ()=>{
 
 // ---------- file reading ----------
 $('file').onchange = async e=>{
-  const f = e.target.files[0]; if(!f) return;
-  $('fileInfo').textContent = 'جارٍ قراءة الملف...';
-  try{
-    let text = '';
-    const n = f.name.toLowerCase();
-    if (n.endsWith('.docx')) { const r = await mammoth.extractRawText({arrayBuffer: await f.arrayBuffer()}); text = r.value; }
-    else if (n.endsWith('.pdf')) {
-      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-      const pdf = await pdfjsLib.getDocument({data: await f.arrayBuffer()}).promise;
-      for (let i=1;i<=pdf.numPages;i++){ const p = await pdf.getPage(i); const c = await p.getTextContent(); text += c.items.map(x=>x.str).join(' ') + '\n\n'; }
-    }
-    else text = await f.text();
-    $('doc').value = text.trim();
-    const words = text.trim().split(/\s+/).length;
-    $('fileInfo').innerHTML = `<span class="okc">تمت القراءة: ${esc(f.name)} — نحو ${words.toLocaleString('ar')} كلمة.</span>` + (text.trim().length<50?' <span class="err">النص قليل جدًا؛ قد يكون الملف ممسوحًا ضوئيًا (صورة).</span>':'');
-  }catch(err){ $('fileInfo').innerHTML = `<span class="err">تعذرت قراءة الملف: ${esc(err.message)}</span>`; }
+  const files=[...e.target.files]; if(!files.length) return;
+  $('fileInfo').textContent = 'جارٍ قراءة الملفات...';
+  const parts=[], notes=[];
+  for (const f of files){
+    try{
+      let text='';
+      const n=f.name.toLowerCase();
+      if (n.endsWith('.docx')) { text=(await mammoth.extractRawText({arrayBuffer: await f.arrayBuffer()})).value; }
+      else if (n.endsWith('.pdf')) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        const pdf=await pdfjsLib.getDocument({data: await f.arrayBuffer()}).promise;
+        for (let i=1;i<=pdf.numPages;i++){ const c=await (await pdf.getPage(i)).getTextContent(); text+=c.items.map(x=>x.str).join(' ')+'\n\n'; }
+      } else text=await f.text();
+      text=text.trim();
+      parts.push(`=== المستند: ${f.name} ===\n${text}`);
+      const w=text?text.split(/\s+/).length:0;
+      notes.push(`<div class="${w<20?'err':'okc'}">${esc(f.name)}: نحو ${w.toLocaleString('ar')} كلمة${w<20?' — قد يكون ممسوحًا ضوئيًا ولا يُقرأ نصه':''}</div>`);
+    }catch(err){ notes.push(`<div class="err">تعذرت قراءة ${esc(f.name)}: ${esc(err.message)}</div>`); }
+  }
+  $('doc').value=parts.join('\n\n');
+  $('fileInfo').innerHTML=notes.join('');
 };
 
 // ---------- API calls ----------
